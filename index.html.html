@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>THINGJS-X 武汉地铁可视化</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cesium@1.99.0/Build/Cesium/Widgets/widgets.css">
+    <link rel="stylesheet" href="css/global.css">
+    <link rel="stylesheet" href="css/gisPanel.css">
+</head>
+
+<body>
+    <div class="app">
+        <div id="cesiumContainer"></div>
+
+        <div class="top-bar">
+            <div class="top-bar-left">
+            </div>
+            <div class="top-bar-title">
+                <div class="title-decoration left">
+                    <span class="deco-dots">....</span>
+                    <div class="deco-line"></div>
+                </div>
+                <div class="title-text">
+                    <h1>武汉地铁可视化平台</h1>
+                    <p>WUHAN METRO VISUALIZATION</p>
+                </div>
+                <div class="title-decoration right">
+                    <div class="deco-line"></div>
+                    <span class="deco-dots">....</span>
+                </div>
+            </div>
+            <div class="top-bar-right">
+                <div class="current-time" id="currentTime">--:--:--</div>
+            </div>
+        </div>
+
+        <div class="side-menu">
+            <button class="menu-btn active" data-mode="lines">
+                <span class="menu-icon">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M4 19V5M4 19h16M4 5h16M8 5v14M12 5v14M16 5v14M20 5v14"/>
+                    </svg>
+                </span>
+                <span class="menu-text">地铁线路</span>
+            </button>
+            <button class="menu-btn" data-mode="history">
+                <span class="menu-icon">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"/>
+                        <polyline points="12 6 12 12 16 14"/>
+                    </svg>
+                </span>
+                <span class="menu-text">发展历程</span>
+            </button>
+            <button class="menu-btn" data-mode="stations">
+                <span class="menu-icon">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+                    </svg>
+                </span>
+                <span class="menu-text">地铁站点</span>
+            </button>
+            <div class="menu-divider"></div>
+            <button class="menu-btn" data-mode="around">
+                <span class="menu-icon">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="11" cy="11" r="8"/>
+                        <path d="M21 21l-4.35-4.35"/>
+                    </svg>
+                </span>
+                <span class="menu-text">周边查询</span>
+            </button>
+            <button class="menu-btn" data-mode="route">
+                <span class="menu-icon">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M9 18V5l12-2v13"/>
+                        <circle cx="6" cy="18" r="3"/>
+                        <circle cx="18" cy="16" r="3"/>
+                    </svg>
+                </span>
+                <span class="menu-text">路径规划</span>
+            </button>
+            <div class="menu-divider"></div>
+            <button class="menu-btn menu-btn-secondary" data-mode="layers" id="layerBtn">
+                <span class="menu-icon">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="3" y="3" width="7" height="7"/>
+                        <rect x="14" y="3" width="7" height="7"/>
+                        <rect x="14" y="14" width="7" height="7"/>
+                        <rect x="3" y="14" width="7" height="7"/>
+                    </svg>
+                </span>
+                <span class="menu-text">图层管理</span>
+            </button>
+        </div>
+
+        <div class="bottom-panel" id="bottomPanel">
+            <div class="line-control-panel" id="lineControlPanel">
+                <div class="control-row">
+                    <label class="control-checkbox">
+                        <input type="checkbox" id="selectAllLines">
+                        <span class="checkbox-custom"></span>
+                        <span class="control-label">全选</span>
+                    </label>
+                    <div class="control-logo">
+                        <div class="logo-box">
+                            <span>地铁</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="line-buttons" id="lineButtons">
+                </div>
+            </div>
+
+            <div class="history-timeline-panel" id="historyTimelinePanel" style="display:none;">
+                <div class="timeline-left">
+                    <button class="tl-btn play-btn" id="playPauseBtn">
+                        <svg id="playIcon" width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                            <polygon points="5 3 19 12 5 21 5 3"/>
+                        </svg>
+                        <svg id="pauseIcon" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="display:none;">
+                            <rect x="6" y="4" width="4" height="16"/>
+                            <rect x="14" y="4" width="4" height="16"/>
+                        </svg>
+                    </button>
+                    <button class="tl-btn stop-btn" id="stopBtn">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
+                            <rect x="4" y="4" width="16" height="16"/>
+                        </svg>
+                    </button>
+                </div>
+                <div class="timeline-center">
+                    <div class="timeline-track" id="timelineTrack">
+                        <div class="timeline-progress" id="timelineProgress"></div>
+                        <div class="timeline-thumb" id="timelineThumb"></div>
+                        <div class="timeline-dots" id="timelineDots"></div>
+                    </div>
+                    <div class="timeline-labels-row" id="timelineLabels"></div>
+                </div>
+                <div class="timeline-right">
+                    <span class="timeline-time" id="timelineTime">00:00:29 / 00:01:44</span>
+                    <button class="tl-btn close-btn" id="closeTimelineBtn">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                            <line x1="18" y1="6" x2="6" y2="18"/>
+                            <line x1="6" y1="6" x2="18" y2="18"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <div class="station-menu-panel" id="stationMenuPanel" style="display:none;">
+                <div class="station-menu-left">
+                    <div class="panel-header-sm">左边地铁线路</div>
+                    <div class="station-line-list" id="stationLineList">
+                    </div>
+                </div>
+                <div class="station-menu-center">
+                    <div class="station-center-icon">
+                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                            <polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5 12 2"/>
+                        </svg>
+                    </div>
+                </div>
+                <div class="station-menu-right">
+                    <div class="panel-header-sm">右边具体站点</div>
+                    <div class="station-grid" id="stationGrid">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="history-info-bar draggable-panel" id="historyInfoBar" style="display:none;">
+            <div class="panel-drag-handle history-drag-handle">
+                <span class="drag-icon">⋮⋮</span>
+            </div>
+            <div class="history-info-content">
+                <span id="historyInfoText">2016年11月，3号线开通，地铁总里程97公里</span>
+            </div>
+        </div>
+
+        <div class="station-info-panel draggable-panel" id="stationInfoPanel" style="display:none;">
+            <div class="panel-drag-handle">
+                <span class="drag-icon">⋮⋮</span>
+                <span class="panel-title-text" id="stationInfoName">站点名称</span>
+                <div class="panel-opacity-control">
+                    <span class="opacity-label">透明度</span>
+                    <input type="range" class="opacity-slider" min="0.2" max="1" step="0.05" value="0.92">
+                </div>
+            </div>
+            <div class="station-info-tabs">
+                <button class="station-tab active" data-tab="basic">基本信息</button>
+                <button class="station-tab" data-tab="alert">告警信息</button>
+            </div>
+            <div class="station-info-content">
+                <div class="station-tab-content active" id="tabBasic">
+                    <div class="info-item">
+                        <span class="info-label">名称</span>
+                        <span class="info-value" id="infoName">-</span>
+                        <span class="info-icon">✛</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">客流量状态</span>
+                        <span class="info-value" id="infoFlow">95</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">所属线路</span>
+                        <span class="info-value" id="infoLines">1号线</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">站点类型</span>
+                        <span class="info-value" id="infoType">地下站</span>
+                    </div>
+                </div>
+                <div class="station-tab-content" id="tabAlert">
+                    <div class="alert-list">
+                        <div class="alert-item">
+                            <span class="alert-dot green"></span>
+                            <span>系统运行正常</span>
+                        </div>
+                        <div class="alert-item">
+                            <span class="alert-dot yellow"></span>
+                            <span>客流高峰预警</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="around-panel draggable-panel" id="aroundPanel" style="display:none;">
+            <div class="panel-drag-handle">
+                <span class="drag-icon">⋮⋮</span>
+                <span class="panel-title-text">站点周边查询</span>
+                <div class="panel-opacity-control">
+                    <span class="opacity-label">透明度</span>
+                    <input type="range" class="opacity-slider" min="0.2" max="1" step="0.05" value="0.92">
+                </div>
+                <button class="panel-close-btn around-close" id="aroundClose">×</button>
+            </div>
+            <div class="around-tabs">
+                <button class="around-tab active" data-type="hospital">🏥 医院</button>
+                <button class="around-tab" data-type="restaurant">🍽️ 餐厅</button>
+                <button class="around-tab" data-type="hotel">🏨 宾馆</button>
+                <button class="around-tab" data-type="bus">🚌 公交站</button>
+            </div>
+            <div class="around-list" id="aroundList">
+            </div>
+            <div class="around-search">
+                <input type="text" id="aroundSearchInput" placeholder="搜索周边...">
+                <button id="aroundSearchBtn">搜索</button>
+            </div>
+        </div>
+
+        <div class="route-panel draggable-panel" id="routePanel" style="display:none;">
+            <div class="panel-drag-handle">
+                <span class="drag-icon">⋮⋮</span>
+                <span class="panel-title-text">地铁出行方案</span>
+                <div class="panel-opacity-control">
+                    <span class="opacity-label">透明度</span>
+                    <input type="range" class="opacity-slider" min="0.2" max="1" step="0.05" value="0.92">
+                </div>
+                <button class="panel-close-btn route-close" id="routeClose">×</button>
+            </div>
+            <div class="route-form">
+                <div class="route-input">
+                    <span class="route-icon start">起</span>
+                    <select id="routeStart">
+                        <option value="">选择起点站</option>
+                    </select>
+                </div>
+                <div class="route-input">
+                    <span class="route-icon end">终</span>
+                    <select id="routeEnd">
+                        <option value="">选择终点站</option>
+                    </select>
+                </div>
+                <button class="route-search-btn" id="routeSearchBtn">查询路线</button>
+            </div>
+            <div class="route-results" id="routeResult">
+                <div class="route-empty">请选择起点和终点</div>
+            </div>
+        </div>
+
+        <div class="layer-panel draggable-panel" id="layerPanel" style="display:none;">
+            <div class="panel-drag-handle">
+                <span class="drag-icon">⋮⋮</span>
+                <span class="panel-title-text">图层管理</span>
+                <div class="panel-opacity-control">
+                    <span class="opacity-label">透明度</span>
+                    <input type="range" class="opacity-slider" min="0.2" max="1" step="0.05" value="0.92">
+                </div>
+                <button class="panel-close-btn layer-close" id="layerClose">×</button>
+            </div>
+            <div class="layer-section">
+                <div class="layer-section-title">底图图层</div>
+                <div class="layer-list" id="baseLayerList">
+                </div>
+            </div>
+            <div class="layer-section">
+                <div class="layer-section-title">业务图层</div>
+                <div class="layer-list" id="businessLayerList">
+                </div>
+            </div>
+        </div>
+
+        <div class="compass-btn" id="compassBtn">
+            <div class="compass-inner">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M12 2L8 10l4 4 4-4-4-8zM12 22l4-12-4-4-4 4 4 12z"/>
+                </svg>
+            </div>
+        </div>
+
+        <div class="left-data-panel draggable-panel" id="leftDataPanel">
+            <div class="panel-drag-handle">
+                <span class="drag-icon">⋮⋮</span>
+                <div class="panel-opacity-control">
+                    <span class="opacity-label">透明度</span>
+                    <input type="range" class="opacity-slider" min="0.2" max="1" step="0.05" value="0.92">
+                </div>
+            </div>
+            <div class="data-panel-section">
+                <div class="data-panel-title">
+                    <span class="title-bar"></span>
+                    运营概况
+                    <select class="year-selector" id="yearSelector">
+                    </select>
+                </div>
+                <div class="data-stats-grid">
+                    <div class="data-stat-item">
+                        <div class="stat-value" id="totalLines">11</div>
+                        <div class="stat-label">运营线路</div>
+                    </div>
+                    <div class="data-stat-item">
+                        <div class="stat-value" id="totalStations">43</div>
+                        <div class="stat-label">站点数量</div>
+                    </div>
+                    <div class="data-stat-item">
+                        <div class="stat-value" id="totalKm">380</div>
+                        <div class="stat-label">总里程(km)</div>
+                    </div>
+                    <div class="data-stat-item">
+                        <div class="stat-value" id="totalFlow">458</div>
+                        <div class="stat-label">客流(万)</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/cesium@1.99.0/Build/Cesium/Cesium.js"></script>
+    <script type="text/javascript">
+        window._AMapSecurityConfig = {
+            securityJsCode: 'cff5c4a77da053dc9ca7df157e1232c1'
+        };
+    </script>
+    <script src="https://webapi.amap.com/maps?v=2.0&key=3109475dc45ee3da4d3df0084fb3494d&plugin=AMap.PlaceSearch,AMap.Transfer"></script>
+    <script type="module" src="js/main.js?v=32"></script>
+</body>
+
+</html>
